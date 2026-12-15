@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>모이는 저녁 · 화면 미리보기</title>
+<style>/* 홈페이지 시안(moim-salon.html)의 색·글꼴·배치를 바탕으로, 예약 상태 표시(좌석 점, 마감 시각, 결제 기록)를 더했다. */
+:root {
+  --paper: #f9f5ec;
+  --ink: #281e27;
+  --mute: #62575d;
+  --rule: #d6cec0;
+  --wine: #692740;
+  --lime: #d7ec9b;
+  --panel: #efe8db;
+  --amber: #986d16;
+  --amber-soft: #f4e3bd;
+  --ok: #2e6b4a;
+  --ok-soft: #dfeee3;
+  --warn: #9c3a28;
+  --warn-soft: #f6e0d9;
+  --info: #3b5778;
+  --info-soft: #e3ebf4;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.65 system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  word-break: keep-all;
+}
+[hidden] { display: none !important; }
+a, button { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 4px; }
+h1, h2, h3, p { margin: 0; }
+
+.wrap { width: min(1060px, 91%); margin: auto; }
+
+/* 머리글 */
+header { border-bottom: 1px solid var(--rule); }
+nav { display: flex; align-items: center; justify-content: space-between; min-height: 72px; gap: 15px; }
+.brand { text-decoration: none; font-size: 22px; font-weight: 850; letter-spacing: -0.08em; white-space: nowrap; }
+.brand b { color: var(--wine); font-size: 25px; margin-right: 7px; }
+.navlinks { display: flex; gap: 14px; font-size: 14px; align-items: baseline; }
+.navlinks a { text-underline-offset: 5px; color: var(--wine); }
+
+main { min-height: 70vh; padding: 38px 0; }
+
+h1 { font-size: clamp(30px, 4.8vw, 56px); line-height: 1.15; letter-spacing: -0.07em; }
+h2 { font-size: 25px; letter-spacing: -0.05em; margin: 32px 0 16px; }
+h3 { font-size: 19px; letter-spacing: -0.035em; }
+.eyebrow { font-size: 12px; font-weight: 750; letter-spacing: 0.09em; margin-bottom: 10px; }
+.muted, .meta { color: var(--mute); }
+.meta { font-size: 14px; margin-top: 6px; }
+.tag { font-size: 13px; color: var(--wine); font-weight: 700; }
+
+/* 버튼 */
+.action, .ghost {
+  display: inline-block;
+  border: 0;
+  text-decoration: none;
+  border-radius: 3px;
+  padding: 10px 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.action { background: var(--wine); color: white; }
+.action:hover { background: #561f34; }
+.ghost { background: transparent; border: 1px solid var(--rule); }
+.ghost:hover { background: #f1eadc; }
+.action:disabled, .ghost:disabled { opacity: 0.55; cursor: progress; }
+.back { font-size: 14px; color: var(--mute); }
+.link { background: none; border: 0; padding: 0; color: var(--mute); text-decoration: underline; font-size: 13px; }
+
+/* 대표 행사 */
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; background: #f0e7d5; }
+.heroText { align-self: center; padding: clamp(24px, 4vw, 55px); }
+.heroText p:not(.eyebrow) { margin: 15px 0 24px; }
+
+/* 포스터 (시안 그대로: 재즈는 레코드 무늬, 컨퍼런스는 사선 무늬) */
+.poster {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 120px;
+  aspect-ratio: 2.5 / 1;
+  background: #452337;
+  color: #ffe0a2;
+}
+.hero .poster { aspect-ratio: auto; min-height: 240px; height: 100%; }
+.poster b {
+  z-index: 1;
+  text-align: center;
+  font: italic 700 clamp(26px, 4.3vw, 57px) / 0.88 Georgia, serif;
+  letter-spacing: -0.065em;
+}
+.poster.jazz { background: #452337; color: #ffe0a2; }
+.poster.jazz::before {
+  content: '';
+  position: absolute;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  right: -18%;
+  bottom: -60%;
+  background: repeating-radial-gradient(circle, #ae736b 0 2px, transparent 3px 8px);
+}
+.poster.conf { background: #173b41; color: #d8ef92; }
+.poster.conf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(64deg, transparent 0 28px, #68928a66 29px 30px);
+  transform: skewX(-9deg);
+}
+
+/* 목록 */
+.listhead { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filter {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 4px;
+  color: var(--mute);
+  font-size: 14px;
+}
+.filter[aria-pressed='true'] { color: var(--ink); border-color: var(--wine); font-weight: 700; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 19px; }
+.card { display: block; text-decoration: none; border-bottom: 1px solid var(--rule); padding-bottom: 14px; }
+.card:hover h3 { text-decoration: underline; text-underline-offset: 5px; }
+.card .tag { margin: 12px 0 4px; }
+.card .tag.soldout { color: var(--mute); }
+
+/* 상세 */
+.detail { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.8fr); gap: clamp(20px, 5vw, 65px); margin-top: 20px; }
+.detail .poster { aspect-ratio: 2.6 / 1; margin-bottom: 22px; }
+.detail h1 { margin: 8px 0 16px; font-size: clamp(29px, 4vw, 45px); }
+.row { display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.panel { padding: 24px; background: var(--panel); align-self: start; }
+.panel h2 { margin-top: 0; }
+.facts { margin: 12px 0 18px; }
+.fact { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--rule); padding: 9px 0; }
+.fact dt { color: var(--mute); flex-shrink: 0; }
+.fact dd { margin: 0; text-align: right; }
+.fact dd strong { font-size: 18px; }
+
+/* 좌석 점 */
+.dots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.dot { display: inline-block; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); }
+.dot.confirmed { background: var(--ink); }
+.dot.held { background: var(--amber-soft); border-color: var(--amber); border-style: dashed; }
+.dot.held.mine { background: var(--amber); border-style: solid; box-shadow: 0 0 0 3px var(--amber-soft); }
+.dot.free { background: transparent; border-color: #b3a894; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; font-size: 13px; color: var(--mute); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend .dot { width: 11px; height: 11px; border-width: 1.5px; }
+
+/* 상세 화면의 버튼·안내 */
+.hint { color: var(--mute); font-size: 14px; margin-top: 2px; }
+.actions { display: flex; gap: 8px; margin-top: 10px; }
+.actions > * { flex: 1; }
+.message { margin-top: 12px; padding: 9px 12px; font-size: 14px; }
+.message[data-tone='ok'] { background: var(--ok-soft); color: var(--ok); }
+.message[data-tone='warn'] { background: var(--warn-soft); color: var(--warn); }
+.message[data-tone='info'] { background: var(--info-soft); color: var(--info); }
+.payments { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.payments h3 { font-size: 13px; color: var(--mute); margin: 0 0 6px; }
+.payments ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 14px; }
+.payments li { display: flex; gap: 10px; }
+.payments time { color: var(--mute); font-variant-numeric: tabular-nums; }
+.detail-foot { margin-top: 28px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.detail-foot .link { margin-left: auto; }
+.reservation-no { font-weight: 800; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--ok); }
+
+/* 03·05~10 화면 공통 틀 (화면설계서의 도면 모양) */
+.sheet { max-width: 640px; margin: 4px auto 0; }
+.sheet .back { display: inline-block; margin-bottom: 18px; }
+.eyeline { display: block; color: var(--wine); font-size: 13px; font-weight: 750; margin-bottom: 8px; }
+.sheet h1 { font-size: clamp(28px, 4.2vw, 40px); line-height: 1.22; letter-spacing: -0.05em; }
+.sheet .sub { color: var(--mute); margin-top: 8px; }
+.clock, .ticket {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--panel);
+  border-radius: 4px;
+  padding: 13px 16px;
+  margin: 18px 0;
+}
+.clock b, .ticket b { font: 700 32px/1.2 ui-monospace, Menlo, monospace; color: var(--wine); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.ticket { background: var(--ok-soft); }
+.ticket b { color: var(--ok); }
+.callout { background: #eee8db; border-left: 3px solid var(--amber); padding: 10px 12px; margin: 16px 0; }
+.stack { display: grid; gap: 8px; margin-top: 18px; }
+.stack .action, .stack .ghost { display: block; width: 100%; padding: 12px 16px; }
+.action.locked:disabled { background: #e2ddd5; color: var(--mute); opacity: 1; cursor: not-allowed; }
+.note { margin: 14px 0; color: var(--mute); font-size: 14px; }
+.facts code { font-size: 13px; word-break: break-all; }
+.mock-box { margin-top: 18px; padding: 10px 12px; border: 1px dashed var(--amber); background: var(--amber-soft); font-size: 14px; }
+.mock-box strong { color: var(--amber); }
+.picker-buttons { display: flex; gap: 10px; margin-top: 20px; }
+
+/* 10 내 예약 */
+.tickets { margin-top: 18px; }
+.ticket-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid var(--rule); }
+.ticket-row h3 { margin-top: 2px; }
+.ticket-row .ghost { white-space: nowrap; }
+
+footer { border-top: 1px solid var(--rule); padding: 16px 0 28px; font-size: 13px; color: var(--mute); }
+.footer-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#server-time { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 680px) {
+  main { padding-top: 20px; }
+  .hero, .detail { grid-template-columns: 1fr; }
+  .hero .poster { grid-row: 1; min-height: 120px; }
+  .cards { grid-template-columns: 1fr; }
+  .card .poster { aspect-ratio: 3.5; }
+  .listhead { display: block; margin-bottom: 12px; }
+  .listhead h2 { margin-bottom: 5px; }
+  .detail { gap: 24px; }
+  .heroText { padding: 20px; }
+  .panel { padding: 18px; }
+  .wrap { width: 92%; }
+}
+
+/* 시연 도구 (시연 모드에서만 보임) */
+.demo-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--mute); padding: 6px 10px; border: 1px dashed var(--amber); background: var(--amber-soft); }
+.demo-tools strong { color: var(--amber); }
+.navlinks .who { color: var(--mute); }
+@media (max-width: 680px) {
+  .brand { font-size: 19px; }
+  .navlinks { flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
+  .ticket-row { align-items: flex-start; flex-direction: column; }
+  .clock b, .ticket b { font-size: 26px; }
+}
+
+/* 로그인과 회원가입 */
+.auth-sheet { max-width: 470px; margin-inline: auto; }
+.auth-sheet h1 { font-size: clamp(30px, 5vw, 40px); }
+.auth-form { margin: 26px 0 18px; display: grid; gap: 18px; text-align: left; }
+.auth-field { display: grid; gap: 6px; font-weight: 700; }
+.auth-field input {
+  width: 100%; min-width: 0; font: inherit; font-weight: 400; padding: 10px 12px;
+  background: white; color: var(--ink); border: 1px solid var(--rule); border-radius: 4px;
+}
+.auth-field input:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+.auth-field small, .auth-alternate { color: var(--mute); font-size: 14px; font-weight: 400; }
+.auth-alternate a { color: var(--wine); font-weight: 700; text-underline-offset: 4px; }
+.navlinks { flex-wrap: wrap; }
+#who-name { overflow-wrap: anywhere; }
+
+    .preview-band { background:#30232c; color:#fffaf0; padding:10px 0 9px; }
+    .preview-group{ display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+    .preview-group>strong{font-size:13px;color:var(--lime);letter-spacing:-.02em;white-space:nowrap;}
+    #scene-list{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+    #scene-list button{background:transparent;border:none;color:#f1e8dc;font:inherit;font-size:13px;font-weight:550;border-radius:4px;padding:5px 10px;line-height:1.4;}
+    #scene-list button:hover{background:#50394a}
+    #scene-list button[aria-pressed=true]{color:#30232c;background:#f6efe1;font-weight:750}
+    #preview-notice{color:#d1c2cc;display:block;font-size:12px;line-height:1.5;margin-top:4px}
+    .auth-field input[readonly]{color:#594855;background:#fffdf6}
+    @media(max-width:750px){.preview-group{gap:3px}.preview-group>strong{font-size:12px}#scene-list button{padding:4px 6px;font-size:12px}#preview-notice{font-size:11px}.preview-band{padding-block:7px}.navlinks{gap:4px 8px}nav{gap:8px}.navlinks a{white-space:nowrap}.brand{font-size:19px}}
+    </style></head>
+<body>
+<div class="preview-band"><div class="wrap"><div class="preview-group"><strong>화면 미리보기</strong><div id="scene-list" role="group" aria-label="화면 바로 보기"></div></div><span id="preview-notice"></span></div></div>
+<div id="app-frame">
+  <!-- 화면 구성은 홈페이지 시안(moim-salon.html)을 따른다. 행사 내용과 예약 상태는 모두 서버(PostgreSQL)에서 받아 그린다. -->
+  <header>
+    <nav class="wrap" aria-label="주 메뉴">
+      <a class="brand" id="brand" href="/"><b aria-hidden="true">◒</b>모이는 저녁</a>
+      <div class="navlinks" id="whoami" hidden>
+        <a id="nav-list" href="/">모임 둘러보기</a>
+        <a id="nav-mine" href="/me">내 예약</a>
+        <span id="demo-badge" class="tag" hidden>시연 모드</span>
+        <strong id="who-name" hidden></strong>
+        <a id="login" href="/login">로그인</a>
+        <button class="link" type="button" id="logout" hidden>로그아웃</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 주소를 보고 화면설계서의 화면(01~10) 중 하나를 그린다. 주소와 화면의 짝은 app.js 맨 위에 있다. -->
+  <main class="wrap" id="screen"></main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <span>미리보기에서 진행한 내용은 창을 닫으면 사라집니다.</span>
+      <span>현재 시각 <span id="server-time">--:--:--</span></span>
+    </div>
+  </footer>
+
+  </div>
+<script>const catalog = [{"id":1,"category":"재즈 살롱","title":"금요일 밤, 재즈 살롱","posterText":"Friday Night\nJazz Salon","theme":"jazz","beginsAt":1797589800000,"endsAt":1797595200000,"scheduleLabel":"12.18 (금) 19:30–21:00","venue":"대전 · 소제동 살롱","host":"모이는 저녁 음악팀","feeKrw":25000,"capacity":5,"description":"어두운 조명 아래 피아노 트리오와 첫 곡을 듣습니다. 같은 선율을 세 가지 리듬으로 바꿔 들은 뒤, 둥근 테이블에 둘러앉아 오늘 기억에 남은 한 곡을 나눕니다. 재즈가 처음이어도 편하게 오세요.","program":[{"time":"19:30","title":"호스트 인사와 첫 곡 감상"},{"time":"19:45","title":"피아노 트리오 연주와 곡 해설"},{"time":"20:35","title":"참가자들의 감상과 신청곡 이야기"}],"initialConfirmed":["seoyeon","doyun","harin","taeo"],"fee":25000,"startsAt":"12.18 (금) 19:30–21:00"},{"id":2,"category":"컨퍼런스","title":"작은 팀의 AI 제품 컨퍼런스","posterText":"Small Teams\nBig Ideas","theme":"conf","beginsAt":1797656400000,"endsAt":1797663600000,"scheduleLabel":"12.19 (토) 14:00–16:00","venue":"대전 · 유성 커뮤니티홀","host":"모이는 저녁 테크팀","feeKrw":35000,"capacity":5,"description":"작은 팀은 고객의 첫 질문에서 무엇을 골라 제품으로 만들까요? 개발자 두 명이 첫 출시 사례를 보여주고, 참가자와 함께 실패한 실험과 다음 선택을 이야기합니다.","program":[{"time":"14:00","title":"두 팀의 제품 출시 이야기"},{"time":"14:45","title":"제품 데모와 청중 질문"},{"time":"15:25","title":"주제별 소그룹 대화"}],"initialConfirmed":["harin","taeo"],"fee":35000,"startsAt":"12.19 (토) 14:00–16:00"}];
+const root = document.querySelector('#app-frame');
+const shell = root.innerHTML;
+const toolbar = document.querySelector('#scene-list');
+let timers = [];
+let signedIn = false;
+let records = {};
+let selected = 1;
+const person = {id:'preview',name:'지수',role:'member'};
+const now = () => Date.now();
+const ticketNo = id => 'M'+id+'-7K3Q9P';
+function hold(id) {
+  records[id] = {state:'held',heldUntil:now()+600000, attempts:[]};
+}
+function confirmSeat(id) {
+  const r = records[id] || {attempts:[]};
+  records[id] = {state:'confirmed',reservationNo:ticketNo(id),attempts:[{at:now(),result:'success',outcome:'confirmed'},...r.attempts]};
+}
+function view(id) {
+  const meetup = catalog.find(m=>m.id===id);
+  const r = records[id] || {};
+  const expired = r.state==='held' && r.heldUntil<=now();
+  const held = r.state==='held'&&!expired ? 1:0;
+  const confirmed = meetup.initialConfirmed.length + (r.state==='confirmed'?1:0);
+  const seats = {confirmed,held,remaining:meetup.capacity-held-confirmed};
+  const status = held ? {state:'held',heldUntil:r.heldUntil} : {state:r.state==='confirmed'?'confirmed':'none'};
+  const me = signedIn ? {...person,status,expiredHoldUntil:expired?r.heldUntil:null,reservationNo:r.reservationNo||null,payments:r.attempts||[],orders:[]} : null;
+  return {now:now(),meetup,seats,me,settings:{demo:true,holdSeconds:600,toss:{ready:false,reason:'미리보기에서는 아래 모의 결제 버튼을 눌러 주세요.'}}};
+}
+async function previewFetch(path, options={}) {
+  const reply = (data,status=200) => ({ok:status<400,status,json:async()=>data});
+  if (path==='/api/auth/session') return reply({user:signedIn?person:null,demo:false});
+  if (path==='/api/auth/register'||path==='/api/auth/login') {signedIn=true;return reply({user:person});}
+  if (path==='/api/auth/logout') {signedIn=false;return reply({ok:true});}
+  path=path.replace('/public/','/');
+  if (path==='/api/meetups') return reply({now:now(),me:signedIn?person:null,meetups:catalog.map(m=>{
+    const {seats,me}=view(m.id);
+    return {...m,seats,myStatus:me?.status||{state:'none'},myReservationNo:me?.reservationNo||null};
+  })});
+  const match=path.match(/^\/api\/meetups\/([12])(?:\/(apply|pay))?$/);
+  if (!match) return reply({},404);
+  const id=+match[1];
+  if (!match[2]) return reply(view(id));
+  if (!signedIn) return reply({},403);
+  const before=view(id);
+  if (match[2]==='apply') {
+    if (before.me.status.state==='confirmed') return reply({outcome:'already_confirmed',view:before});
+    if (before.me.status.state!=='held') hold(id);
+    return reply({outcome:'held',view:view(id)});
+  }
+  if (before.me.status.state!=='held') return reply({outcome:'expired',view:before});
+  if (JSON.parse(options.body).result==='success') {
+    confirmSeat(id);
+    return reply({outcome:'confirmed',view:view(id)});
+  }
+  records[id].attempts.unshift({at:now(),result:'fail',outcome:'payment_failed'});
+  return reply({outcome:'payment_failed',view:view(id)});
+}
+const shortcuts=[
+  ['list','모임 목록'],['detail','행사 상세'],['register','회원가입'],['login','로그인'],
+  ['checkout','결제 대기'],['reservation','예약 확정'],['me','내 예약']
+];
+function jump(scene) {
+  const detail='/meetups/'+selected;
+  if (scene==='list') {records={};signedIn=false;selected=1;return navigate('/');}
+  if (scene==='detail') {signedIn=false;records={};return navigate(detail);}
+  if (scene==='register'||scene==='login') {signedIn=false;return navigate('/'+scene+'?next='+encodeURIComponent(detail));}
+  signedIn=true;
+  if (scene==='checkout') hold(selected);
+  if (scene==='reservation'||(scene==='me'&&!Object.keys(records).length)) confirmSeat(selected);
+  navigate(scene==='me'?'/me':detail+'/'+scene);
+}
+for(const [key,label] of shortcuts){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.scene=key;
+  b.addEventListener('click',()=>jump(key));toolbar.append(b);
+}
+function navigate(path,replace=false){
+  const hash='#'+path;
+  if(location.hash===hash) return draw();
+  if(replace) location.replace(hash); else location.hash=hash;
+}
+root.addEventListener('click',event=>{
+  const link=event.target.closest('a[href]');
+  if(!link) return;
+  event.preventDefault();
+  const path=link.getAttribute('href');
+  if(path.startsWith('/')) navigate(path);
+});
+root.addEventListener('submit',e=>e.preventDefault(),true);
+function draw(){
+  timers.forEach(clearInterval);timers=[];
+  const current=new URL(location.hash.slice(1)||'/','https://preview.invalid');
+  let path=current.pathname;
+  if(!/^\/(?:login|register|me|meetups\/[12](?:\/(?:sold-out|checkout|reservation|expired))?)?$/.test(path)) path='/';
+  const event=path.match(/^\/meetups\/([12])/);
+  if(event) selected=Number(event[1]);
+  const scene=path==='/'?'list':event&&path.split('/').length===3?'detail':path.split('/').pop();
+  for (const button of toolbar.children) button.setAttribute('aria-pressed',String(button.dataset.scene===scene));
+  const msg=document.getElementById('preview-notice');
+  msg.textContent=scene==='login'||scene==='register'?'예시 정보가 채워져 있어요. 아래 버튼으로 계속하세요.':'예시 데이터로만 동작하며 실제 예약과 결제는 발생하지 않습니다.';
+  root.innerHTML=shell;
+  const route={pathname:path,search:current.search,assign:p=>navigate(p),replace:p=>navigate(p,true),reload:()=>draw()};
+  window.scrollTo(0,0);
+  runScreen(route,previewFetch,(fn,delay)=>{const t=window.setInterval(fn,delay);timers.push(t);return t},undefined);
+}
+function runScreen(location,fetch,setInterval,BroadcastChannel) {
+  "use strict";(()=>{var Qe=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});function $e(e){let t=Object.fromEntries(Qe.formatToParts(new Date(e)).map(o=>[o.type,o.value]));return{hh:t.hour,mm:t.minute,ss:t.second}}function $(e){let{hh:t,mm:o,ss:r}=$e(e);return`${t}:${o}:${r}`}var Xe=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",weekday:"short"});function R(e){let t=Object.fromEntries(Xe.formatToParts(new Date(e)).map(o=>[o.type,o.value]));return`${t.month}.${t.day} (${t.weekday})`}function te(e,t){let o=r=>{let{hh:s,mm:c}=$e(r);return`${s}:${c}`};return`${o(e)}–${o(t)}`}function T(e){return`${e.toLocaleString("ko-KR")}원`}var l=e=>document.getElementById(e),m=new URLSearchParams(location.search),k=null,W=!1;function n(e,t={},...o){let r=document.createElement(e);for(let[s,c]of Object.entries(t))c==null||c===!1||(s==="class"?r.className=c:s==="text"?r.textContent=c:s.startsWith("on")?r.addEventListener(s.slice(2),c):r.setAttribute(s,c===!0?"":c));for(let s of o.flat())s==null||s===!1||s===""||r.append(typeof s=="string"||typeof s=="number"?String(s):s);return r}var ne=(e,t)=>{let o=new URLSearchParams;for(let[s,c]of Object.entries(t))c!=null&&c!==""&&o.set(s,String(c));let r=o.toString();return r?`${e}?${r}`:e},a={list:()=>"/",detail:e=>`/meetups/${e}`,checkout:(e,t={})=>ne(`/meetups/${e}/checkout`,t),order:e=>`/orders/${encodeURIComponent(e)}`,reservation:e=>`/meetups/${e}/reservation`,expired:e=>`/meetups/${e}/expired`,soldOut:(e,t={})=>ne(`/meetups/${e}/sold-out`,t),mine:()=>"/me",login:(e="/")=>ne("/login",{next:e}),register:(e="/")=>ne("/register",{next:e})},q=e=>location.assign(e),f=e=>location.replace(e),de=typeof BroadcastChannel=="function"?new BroadcastChannel("jazz-auth"):null;de&&(de.onmessage=()=>location.reload());var ue=()=>de?.postMessage("changed");function ke(e){k=e.user,W=e.demo,l("whoami").hidden=!1,l("demo-badge").hidden=!W,l("nav-mine").hidden=!k,l("who-name").hidden=!k,l("logout").hidden=!k,l("login").hidden=!!k,l("login").href=a.login(location.pathname),k&&(l("who-name").textContent=`${k.name}님${W&&k.role==="admin"?" · 관리자":""}`,l("logout").onclick=async()=>{l("logout").disabled=!0;let t=await w("/api/auth/logout");if(l("logout").disabled=!1,!t.ok)return alert("로그아웃하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.");ue(),f("/")})}var we=0,g=e=>{we=e-Date.now()},E=()=>Date.now()+we;function Se(){let e=()=>{let t=l("server-time");t&&(t.textContent=$(E()))};e(),setInterval(e,250)}async function ve(e,t){try{let o=await fetch(e,{cache:"no-store",...t}),r=await o.json().catch(()=>null);return o.status===401&&r?.error==="login_required"&&location.reload(),{status:o.status,ok:o.ok,body:r}}catch{return{status:0,ok:!1,body:null}}}var J=e=>ve(e),w=(e,t={})=>ve(e,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(t)}),oe=()=>J(k?"/api/meetups":"/api/public/meetups"),N=e=>J(k?`/api/meetups/${e}`:`/api/public/meetups/${e}`);function d(e,t){document.body.dataset.screen=e,document.title=`${t} · 모이는 저녁`}function u(...e){l("screen").replaceChildren(...e)}function y({back:e,eyeline:t,title:o,sub:r,children:s=[]}){return n("section",{class:"sheet"},e?n("a",{class:"back",href:e.href,text:`← ${e.text}`}):"",n("span",{class:"eyeline",text:t}),n("h1",{id:"sheet-title",text:o}),r?n("p",{class:"sub",id:"sheet-sub",text:r}):"",...s)}var i=(e,...t)=>n("div",{class:"fact"},n("dt",{text:e}),n("dd",{},...t)),S=(...e)=>n("dl",{class:"facts"},...e),re=(e,t)=>n("div",{class:"clock"},n("span",{text:e}),n("b",{id:t,text:"--:--"})),Ce=(e,t)=>n("div",{class:"ticket"},n("span",{text:e}),n("b",{id:"ticket-no",text:t})),se=e=>n("p",{class:"callout",text:e}),I=(e,t)=>n("p",{class:"note",id:t,text:e}),b=(...e)=>n("div",{class:"stack"},...e),ae=(e,t,o)=>n("button",{class:"action",type:"button",id:o,text:e,onclick:t}),_=(e,t,o)=>n("a",{class:"action",href:t,id:o,text:e}),M=(e,t,o)=>n("a",{class:"ghost",href:t,id:o,text:e});function U(e="message"){return n("p",{class:"message",id:e,role:"status",hidden:!0})}function p(e,t="info",o="message"){let r=l(o);r&&(r.textContent=e,r.dataset.tone=t,r.hidden=!e)}function h(e,t={text:"모임 목록",href:a.list()}){d("--","연결 오류"),u(y({back:t,eyeline:"모이는 저녁",title:e,sub:"잠시 후 이 화면을 새로고침해 주세요."}))}function et(e,t){return e.split(t).flatMap((o,r)=>r===0?[o]:[n("br"),o])}function Z(e,t=""){return n("div",{class:`poster ${e.theme??"jazz"} ${t}`.trim(),"aria-hidden":"true"},n("b",{},et(e.posterText??e.title,`
+`)))}var P=e=>e.beginsAt?`${R(e.beginsAt)} ${te(e.beginsAt,e.endsAt)}`:e.startsAt??"",A=e=>e.fee===null||e.fee===void 0?"-":T(e.fee);function G(e,t){let o={held:"결제 대기",paying:"결제 확인 중",confirmed:"예약 확정"}[e.state],r=t.remaining>0?`잔여 ${t.remaining}석`:"잔여 0석 · 매진";return o?`${o} · ${r}`:r}function z(e){let t=Math.max(0,Math.ceil(e/1e3));return`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}function O(e,t){return t.state==="held"?a.checkout(e):t.state==="paying"&&t.orderId?a.order(t.orderId):t.state==="confirmed"?a.reservation(e):null}function fe({register:e=!1,resume:t=!1}={}){let o=m.get("next")??"",r=/^\/(?:me|meetups\/\d+(?:\/sold-out)?)?\/?$/.test(o)&&!o.startsWith("//")?o:"/",s=e?"회원가입":"로그인";d("00",s),l("login").hidden=!0;let c=(ce,K,ee,le)=>n("label",{class:"auth-field"},n("span",{text:ce}),n("input",{name:K,id:K,required:!0,...ee,value:{loginId:"jazz_guest",name:"지수",password:"preview-example-only"}[K],readonly:!0,autocomplete:"off"}),le?n("small",{text:le}):""),x=n("button",{type:"submit",class:"action",text:e?"가입하고 계속하기":"로그인"}),F=n("form",{class:"auth-form",method:"post",onsubmit:L},c("아이디","loginId",{autocomplete:"username",maxlength:24,autocapitalize:"none",spellcheck:"false"},e?"영문, 숫자, 밑줄을 조합해 4~24자로 입력해 주세요. 대소문자는 구분하지 않아요.":""),e?c("예약자 이름","name",{autocomplete:"name",maxlength:24},"예약 내역과 결제창에 표시돼요."):"",c("비밀번호","password",{type:"password",autocomplete:e?"new-password":"current-password",maxlength:128},e?"15자 이상으로 입력해 주세요. 띄어쓰기도 쓸 수 있어요.":""),U(),x);u(n("section",{class:"sheet auth-sheet"},n("span",{class:"eyeline",text:W?"시연용 계정":"모이는 저녁"}),n("h1",{text:s}),n("p",{class:"sub",text:t?"이 예약을 진행한 계정으로 로그인하면 이어서 확인할 수 있어요.":e?"모임을 예약하고 내 예약에서 결제 결과를 확인하세요.":"예약을 계속하거나 신청한 모임을 확인하세요."}),F,t?n("a",{class:"back",href:"/",text:"← 모임 둘러보기"}):n("p",{class:"auth-alternate"},e?"이미 가입하셨나요? ":"처음 오셨나요? ",n("a",{href:e?a.login(r):a.register(r),text:e?"로그인":"회원가입"}))));async function L(ce){if(ce.preventDefault(),x.disabled)return;let K={loginId:"jazz_guest"};K.loginId=K.loginId.trim(),x.disabled=!0;let ee=await w(e?"/api/auth/register":"/api/auth/login",K);if(ee.ok)return ue(),t?location.reload():location.replace(r);x.disabled=!1,p({invalid_registration:"아이디 형식과 예약자 이름, 비밀번호 길이를 확인해 주세요.",login_id_taken:"이미 사용 중인 아이디예요. 다른 아이디를 입력해 주세요.",invalid_credentials:"아이디와 비밀번호를 확인해 주세요.",try_later:"잠시 후 다시 시도해 주세요. 로그인 요청이 많아요."}[ee.body?.error]??"요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.","warn")}}var tt=["전체","재즈 살롱","컨퍼런스"],me=null,Te="",ie="전체";async function Ae(){d("01","모임 목록"),await Ne(),setInterval(Ne,2e3)}async function Ne(){let e=await oe();if(!e.ok){me||h("서버에 연결할 수 없어요");return}g(e.body.now);let t=JSON.stringify(e.body.meetups);t!==Te&&(me=e.body,Te=t,Ie())}var Oe=e=>e.seats.remaining===0&&e.myStatus.state==="none"?a.soldOut(e.id):a.detail(e.id);function Ie(){let e=me.meetups,t=e.find(r=>r.category==="재즈 살롱")??e[0],o=e.filter(r=>ie==="전체"||r.category===ie);u(t?nt(t):"",n("div",{class:"listhead"},n("h2",{text:"다가오는 모임"}),n("div",{class:"filters","aria-label":"모임 종류"},tt.map(r=>n("button",{class:"filter",type:"button","aria-pressed":String(ie===r),text:r,onclick:()=>{ie=r,Ie()}})))),n("div",{class:"cards"},o.map(ot)))}function nt(e){let t=e.beginsAt?`${new Date(e.beginsAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"long"})}의 `:"";return n("section",{class:"hero"},n("div",{class:"heroText"},n("p",{class:"eyebrow",text:`${t}${e.category??""}`}),n("h1",{},e.title.split(", ").flatMap((o,r)=>r===0?[o]:[",",n("br"),o])),n("p",{text:`${P(e)} · ${e.venue} · ${G(e.myStatus,e.seats)}`}),n("a",{class:"action",href:Oe(e),text:"모임 자세히 보기 →"})),Z(e))}function ot(e){let t=e.seats.remaining===0&&e.myStatus.state==="none";return n("a",{class:"card",href:Oe(e),"data-meetup":e.id},Z(e),n("p",{class:`tag${t?" soldout":""}`,text:`${e.category??"모임"} · ${G(e.myStatus,e.seats)}`}),n("h3",{text:e.title}),n("p",{class:"meta",text:`${e.beginsAt?R(e.beginsAt):""} · ${e.venue}`}),n("p",{text:A(e)}))}var C,B=null,pe=!1;async function Re(e){C=e,d("02","행사 상세"),await Q(),setInterval(Q,2e3),setInterval(Me,250)}async function Q(){let e=await N(C);if(e.status===404)return rt();if(!e.ok){pe?p("서버에 연결할 수 없어요.","warn"):h("서버에 연결할 수 없어요");return}B=e.body,g(B.now),pe||st(B.meetup),at()}function rt(){u(n("a",{class:"back",href:a.list(),text:"← 모임 목록"}),n("section",{class:"sheet"},n("h1",{text:"찾는 모임이 없어요"}),n("p",{class:"sub",text:"목록에서 다른 모임을 골라 주세요."})))}function st(e){pe=!0,document.title=`${e.title} · 모이는 저녁`,u(n("a",{class:"back",href:a.list(),text:"← 모임 목록"}),n("div",{class:"detail"},n("section",{},Z(e),n("p",{class:"tag",text:e.category??"모임"}),n("h1",{text:e.title}),n("p",{text:e.description}),n("h2",{text:"이날의 프로그램"}),e.program.map(t=>n("div",{class:"row"},n("strong",{text:t.time}),n("span",{text:t.title})))),n("aside",{class:"panel"},n("p",{class:"tag",id:"status-tag"}),n("h2",{text:"참가 안내"}),n("dl",{class:"facts"},i("일정",e.beginsAt?R(e.beginsAt):e.startsAt,e.beginsAt?n("br"):"",e.beginsAt?te(e.beginsAt,e.endsAt):""),i("장소",e.venue),e.host?i("호스트",e.host):"",i("모집 정원",`${e.capacity}명`),i("1인 참가비",A(e)),i("잔여석",n("strong",{id:"remaining"}),"석")),n("ol",{id:"seat-dots",class:"dots","aria-label":"좌석"}),n("p",{class:"legend"},n("span",{},n("i",{class:"dot confirmed"}),"확정 ",n("b",{id:"confirmed"})),n("span",{},n("i",{class:"dot held"}),"결제 대기 ",n("b",{id:"held"})),n("span",{},n("i",{class:"dot free"}),"빈자리 ",n("b",{id:"free"}))),n("div",{id:"cta",class:"stack"}),U())),n("div",{class:"detail-foot"},n("div",{id:"demo-tools",class:"demo-tools",hidden:!0},n("strong",{text:"시연 모드"}),n("span",{text:"확보 시간"}),n("button",{class:"filter",type:"button","data-hold":"600",text:"10분",onclick:()=>_e(600)}),n("button",{class:"filter",type:"button","data-hold":"30",text:"30초",onclick:()=>_e(30)})),n("button",{id:"reset",class:"link",hidden:!0,type:"button",text:"이 모임만 데모 초기화",onclick:dt})))}var he="";function at(){let{seats:e,me:t=null,settings:o}=B,r=t?.status??{state:"none"};l("status-tag").textContent=G(r,e),l("remaining").textContent=e.remaining,l("confirmed").textContent=e.confirmed,l("held").textContent=e.held,l("free").textContent=e.remaining,ct(e,r.state==="held"||r.state==="paying");let s=o?.demo&&k?.role==="admin";l("demo-tools").hidden=!s,l("reset").hidden=!s;for(let x of document.querySelectorAll("[data-hold]"))x.setAttribute("aria-pressed",String(Number(x.dataset.hold)===o?.holdSeconds));let c=`${r.state}|${e.remaining>0}|${t?.reservationNo}|${o?.holdSeconds}`;c!==he&&(he=c,l("cta").replaceChildren(...it(t,e,o))),Me()}var Ee=e=>e%60===0?`${e/60}분`:`${e}초`;function it(e,t,o){if(!e)return[t.remaining>0?n("a",{class:"action",href:a.login(a.detail(C)),text:"로그인하고 예약하기"}):n("a",{class:"ghost",href:a.list(),text:"매진 · 다른 모임 보기"})];let r=e.status;return r.state==="held"?[n("a",{class:"action",id:"go-checkout",href:a.checkout(C),text:"결제 계속하기"}),n("p",{class:"hint",id:"cta-hint"})]:r.state==="paying"?[n("a",{class:"action",id:"go-order",href:r.orderId?a.order(r.orderId):a.checkout(C),text:"결제 결과 확인"}),n("p",{class:"hint",text:"결제사 승인 결과를 확인하는 중이에요. 결과가 나올 때까지 이 자리는 내 자리로 보관돼요."})]:r.state==="confirmed"?[n("p",{class:"reservation-no",id:"reservation-no",text:e.reservationNo?`예약 확정 · ${e.reservationNo}`:"예약 확정"}),n("a",{class:"action",id:"go-reservation",href:a.reservation(C),text:"예약 확인"})]:t.remaining===0?[n("button",{class:"action locked",type:"button",id:"apply",disabled:!0,text:"예약하기 · 잔여 0석"}),n("a",{class:"ghost",href:a.list(),text:"다른 모임 보기"}),n("p",{class:"hint",text:"결제 대기 중인 자리는 마감 시각이 지나야 풀려요."})]:[n("button",{class:"action",type:"button",id:"apply",text:"예약하기",onclick:lt}),n("p",{class:"hint",text:`예약하기를 누르면 ${Ee(o.holdSeconds)} 동안 자리를 잡아 두고 결제할 수 있어요.`})]}function ct(e,t){let o=(r,s)=>n("li",{class:`dot ${r}`,title:s,"aria-label":s});l("seat-dots").replaceChildren(...Array.from({length:e.confirmed},()=>o("confirmed","확정")),...Array.from({length:e.held},(r,s)=>t&&s===0?o("held mine","내가 확보한 자리"):o("held","결제 대기")),...Array.from({length:e.remaining},()=>o("free","빈자리")))}function Me(){let e=B?.me?.status,t=l("cta-hint");e?.state==="held"&&t&&(t.textContent=`${$(e.heldUntil)}까지 결제해 주세요 · 남은 시간 ${z(e.heldUntil-E())}`,e.heldUntil-E()<=0&&Q())}async function lt(e){let t=e.currentTarget;t.disabled=!0;let o=await w(`/api/meetups/${C}/apply`);if(!o.ok)return t.disabled=!1,p("신청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.","warn");switch(o.body.outcome){case"held":case"already_held":return q(O(C,o.body.view.me.status)??a.checkout(C));case"sold_out":return q(a.soldOut(C,{reason:"lost"}));case"already_confirmed":return q(a.reservation(C))}}async function _e(e){(await w("/api/demo/hold-time",{seconds:e})).ok&&p(`다음 확보부터 ${Ee(e)} 동안 자리를 잡아 둬요. (이미 잡은 자리의 마감은 그대로)`,"info"),await Q()}async function dt(){if(!confirm(`‘${B.meetup.title}’만 처음 상태로 되돌릴까요? 이 모임의 확보와 결제 기록이 지워지고, 다른 모임은 그대로예요.`))return;if(!(await w(`/api/meetups/${C}/demo/reset`)).ok)return p("시연 초기화 권한과 연결 상태를 확인해 주세요.","warn");p("","info"),he="",await Q()}var ut="https://js.tosspayments.com/v2/standard",v,j=null,ye=!1;async function Pe(e){v=e,d("03","좌석 확보 · 결제 대기"),await H(),setInterval(H,2e3),setInterval(De,250)}async function H(){let e=await N(v);if(e.status===404)return f(a.list());if(!e.ok){ye||h("서버에 연결할 수 없어요",{text:"모임 상세",href:a.detail(v)});return}j=e.body,g(j.now);let t=j.me.status;if(t.state!=="held")return f(O(v,t)??a.expired(v));ye||ft(),xt()}function ft(){ye=!0;let{meetup:e,me:t,settings:o}=j,r=A(e),s=[];o.toss.ready?(s.push(n("button",{class:"action",type:"button",id:"pay-toss",text:`${r} 결제하기`,onclick:bt})),s.push(I("토스페이먼츠 테스트 결제창이 열려요. 테스트 환경이라 실제 돈은 나가지 않아요."))):(s.push(n("button",{class:"action locked",type:"button",id:"pay-toss",disabled:!0,text:`${r} 결제하기`})),s.push(I(`${o.toss.reason}`,"pay-off-reason"))),u(y({back:{text:"모임 상세",href:a.detail(v)},eyeline:"좌석 확보 완료",title:`${t.name}님의 자리 1석을 확보했어요`,sub:`${e.title} · 1명`,children:[re("남은 시간","countdown"),S(i("행사",e.title),i("일시",P(e)),i("장소",e.venue),i("결제 마감",n("strong",{id:"deadline"})),i("참가비",r)),U(),b(...s),o.demo?n("div",{class:"mock-box",id:"mock-actions"},n("strong",{text:"시연 모드 · 모의 결제"}),n("div",{class:"actions"},n("button",{class:"ghost",type:"button",id:"pay-success",text:"모의 결제 성공",onclick:()=>Ue("success")}),n("button",{class:"ghost",type:"button",id:"pay-fail",text:"모의 결제 실패",onclick:()=>Ue("fail")}))):"",n("div",{id:"records",class:"payments",hidden:!0},n("h3",{text:"이 모임의 결제 기록"}),n("ol",{id:"record-list"}))]})),mt()}function mt(){let e=m.get("notice");if(e==="canceled")p("결제창을 닫았어요. 결제사 승인 전이라 돈은 청구되지 않았어요. 마감 전까지 다시 결제할 수 있어요.","info");else if(e==="failed"){let t=[m.get("message"),m.get("code")?`(${m.get("code")})`:""].filter(Boolean).join(" ");p(`결제창에서 결제를 마치지 못했어요. ${t} 돈은 청구되지 않았어요.`,"warn")}}var pt={success:"모의 결제 성공",fail:"모의 결제 실패"},ht={confirmed:"예약 확정",payment_failed:"확보 유지",already_confirmed:"이미 확정, 변화 없음",expired:"마감 지남, 확정 안 됨",not_held:"확보한 자리 없음",in_progress:"승인 확인 중이라 무시"},yt={confirming:"승인 결과 확인 중",paid:"승인 · 예약 확정",rejected:"승인 안 됨",expired:"마감 지나 승인 요청 안 함"};function xt(){let{me:e}=j;l("deadline").textContent=$(e.status.heldUntil);let t=[...e.payments.map(o=>({at:o.at,text:`${pt[o.result]} → ${ht[o.outcome]}`})),...e.orders.map(o=>({at:o.at,text:`카드 ${T(o.amount)} → ${yt[o.status]??o.status}${o.failureMessage&&o.status!=="paid"?` (${o.failureMessage})`:""}`}))].sort((o,r)=>r.at-o.at);l("records").hidden=t.length===0,l("record-list").replaceChildren(...t.slice(0,6).map(o=>n("li",{},n("time",{text:$(o.at)}),n("span",{text:o.text})))),De()}function De(){if(j?.me.status.state!=="held")return;let e=j.me.status.heldUntil-E();l("countdown").textContent=z(e),e<=0&&H()}function gt(){return window.TossPayments?Promise.resolve(window.TossPayments):new Promise((e,t)=>{let o=n("script",{src:ut});o.onload=()=>e(window.TossPayments),o.onerror=()=>t(new Error("결제창 스크립트를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.")),document.head.append(o)})}async function bt(e){let t=e.currentTarget;t.disabled=!0;let o=await w(`/api/meetups/${v}/orders`);if(!o.ok||!o.body)return t.disabled=!1,p(o.status===503?"결제 설정이 없어 결제창을 열 수 없어요.":"주문을 만들지 못했어요. 잠시 후 다시 시도해 주세요.","warn");let r=o.body;if(r.outcome!=="order_created")return r.outcome==="already_confirmed"?f(a.reservation(v)):r.outcome==="expired"||r.outcome==="not_held"?f(a.expired(v)):H();try{p("토스페이먼츠 테스트 결제창을 여는 중이에요…","info");let s=await gt();await s(r.clientKey).payment({customerKey:s.ANONYMOUS}).requestPayment({method:"CARD",amount:{currency:"KRW",value:r.order.amount},orderId:r.order.orderId,orderName:r.order.orderName,customerName:r.view.me.name,successUrl:`${location.origin}/payments/success`,failUrl:`${location.origin}/payments/fail?meetup=${v}`})}catch(s){p(`결제창을 열지 못했어요. ${s?.message??""}${s?.code?` (${s.code})`:""}`,"warn")}finally{t.disabled=!1}}async function Ue(e){let t=[l("pay-success"),l("pay-fail")];t.forEach(r=>r.disabled=!0);let o=await w(`/api/meetups/${v}/pay`,{result:e});if(t.forEach(r=>r.disabled=!1),!o.ok)return p("결제를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.","warn");switch(o.body.outcome){case"confirmed":case"already_confirmed":return q(a.reservation(v));case"payment_failed":return p("모의 결제가 실패했어요. 자리와 마감 시각은 그대로예요. 마감 전까지 다시 결제할 수 있어요.","warn"),H();case"expired":case"not_held":return f(a.expired(v));default:return H()}}async function Le(){d("05","결제 승인 요청");let e=m.get("orderId")??"",t=m.get("paymentKey")??"",o=Number(m.get("amount"));u(y({eyeline:"결제 승인 요청 접수",title:"결제 결과를 확인하고 있어요",sub:"결제사에 승인을 요청하고 있어요. 이 화면을 닫지 말아 주세요.",children:[se("결과를 확인할 때까지 자리를 보관해요."),S(i("주문번호",e),i("결제 요청 금액",Number.isFinite(o)?T(o):"-"))]}));let r=await w("/api/payments/confirm",{orderId:e,paymentKey:t,amount:o});if(r.ok&&r.body?.order)return f(a.order(e));if(r.status===404)return h("주문을 찾을 수 없어요");u(y({eyeline:"결제 승인 요청",title:"서버에 연결하지 못했어요",sub:"결제사 승인 전이라면 돈은 청구되지 않았어요. 다시 시도하면 같은 주문으로 결과를 확인해요.",children:[b(ae("다시 시도",()=>location.reload()))]}))}function Ke(){d("04","결제창 취소");let e=m.get("meetup"),t=m.get("code");if(!/^\d{1,9}$/.test(e??""))return f("/");f(a.checkout(e,{notice:t==="PAY_PROCESS_CANCELED"?"canceled":"failed",code:t,message:m.get("message")}))}function V({view:e,orderId:t=null,reason:o,charged:r}){d("08","기한 종료");let{meetup:s,me:c,seats:x}=e,F=c.expiredHoldUntil,L=x.remaining>0?a.detail(s.id):a.soldOut(s.id);u(y({back:{text:"모임 상세",href:a.detail(s.id)},eyeline:"좌석 확보 종료",title:"결제 기한이 지났어요",sub:o,children:[S(t?i("종료된 주문",n("code",{text:t})):"",i("행사",s.title),F?i("원래 마감",$(F)):"",i("예약 확정","없음"),i("결제 청구",r),i("현재 잔여석",n("strong",{id:"ended-remaining",text:`${x.remaining}석`}))),b(_("현재 잔여석 확인",L,"check-remaining"),M("모임 목록",a.list()))]}))}var Y,D=null,je="",Fe=!1;async function Je(e){Y=e,d("05","결제 결과"),await xe(),setInterval(()=>{(D?.outcome==="pending"||D?.outcome==="rejected")&&xe()},3e3),setInterval(Be,250)}async function xe(){let e=await J(`/api/orders/${encodeURIComponent(Y)}`);if(e.status===404)return wt();if(!e.ok)return D?p("서버에 연결할 수 없어요.","warn"):h("서버에 연결할 수 없어요");ze(e.body)}function ze(e){D=e;let{order:t,view:o}=e;g(o.now);let r=o.me.status.state==="held";switch(e.outcome){case"paid":return f(a.reservation(t.meetupId));case"not_started":return r?f(a.checkout(t.meetupId)):X("08",()=>V({view:o,orderId:Y,reason:"결제창에서 결제를 마치지 않았고 확보 기한이 끝났어요.",charged:"없음 (승인 요청 전)"}));case"pending":return X("05",()=>$t(e));case"rejected":return r?X("07",()=>kt(e)):X("08",()=>V({view:o,orderId:Y,reason:e.failure?.code==="AMOUNT_MISMATCH"||e.failure?.code==="ALREADY_CONFIRMED"||e.failure?.code==="PAYMENT_IN_PROGRESS"?`${e.failure.message} 확보 기한도 끝났어요.`:"결제 거절이 확인됐고 원래 확보 기한도 끝났어요.",charged:"없음 (승인되지 않음)"}));case"expired":return X("08",()=>V({view:o,orderId:Y,reason:"마감 시각이 지난 뒤에 승인 요청이 도착해, 결제사에 승인을 요청하지 않았어요.",charged:"없음 (승인 요청 안 함)"}))}}function X(e,t){let o=`${e}|${D.view.me.status.state}|${D.failure?.code??""}`;o!==je&&(je=o,t())}function $t(e){d("05","승인 결과 확인 중");let{order:t,view:o}=e,r=o.me.name,s=o.me.status.heldUntil;u(y({back:{text:"모임 상세",href:a.detail(t.meetupId)},eyeline:"결제 승인 요청 접수",title:"결제 결과를 확인하고 있어요",sub:"결제사에서 최종 결과를 확인하는 중이에요. 답변이 늦어지면 기존 주문을 다시 확인할 수 있어요.",children:[se(`결과를 확인할 때까지 ${r}님의 자리를 보관해요.${s?` 결제 마감(${$(s)})이 지나도 다른 분에게 넘어가지 않아요.`:""}`),S(i("조회할 주문",n("code",{text:t.orderId})),i("행사",o.meetup.title),i("신청자 · 좌석",`${r} · 1석`),i("결제 요청 금액",T(t.amount))),U(),b(ae("결과 다시 확인",qe,"recheck")),I("결과를 확인하는 동안에는 다시 결제할 수 없어요. 같은 결제가 두 번 승인되지 않게 하기 위해서예요.")]})),Fe||(Fe=!0,qe())}async function qe(){let e=l("recheck");e&&(e.disabled=!0),p("결제사에 이 주문의 결과를 묻고 있어요…","info");let t=await w(`/api/payments/${encodeURIComponent(Y)}/check`);if(e&&(e.disabled=!1),!t.ok||!t.body)return p("결과를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.","warn");t.body.outcome==="pending"&&p("아직 결제사의 최종 결과를 받지 못했어요. 자리는 그대로 보관돼요.","info"),ze(t.body)}function kt(e){d("07","결제 거절 · 재시도");let{order:t,view:o,failure:r}=e,s=o.me.name,c=o.me.status.heldUntil;u(y({back:{text:"모임 상세",href:a.detail(t.meetupId)},eyeline:"결제 실패",title:"결제가 승인되지 않았어요",sub:`${$(c)}까지 ${s}님의 자리가 남아 있어요.`,children:[re("다시 시도할 수 있는 시간","retry-countdown"),S(i("행사",o.meetup.title),i("결제 금액",T(t.amount)),r?i("거절 사유",`${r.message} (${r.code})`):"",i("원래 마감",$(c)),i("결제 청구","없음 (승인되지 않음)")),b(_("결제 다시 시도",a.checkout(t.meetupId),"retry"),M("모임 상세",a.detail(t.meetupId)))]})),Be()}function Be(){let e=l("retry-countdown");if(!e||D?.view.me.status.state!=="held")return;let t=D.view.me.status.heldUntil-E();e.textContent=z(t),t<=0&&xe()}function wt(){d("--","주문 없음"),u(y({back:{text:"모임 목록",href:a.list()},eyeline:"결제 결과",title:"주문을 찾을 수 없어요",sub:"주문 주소와 로그인한 계정을 확인해 주세요.",children:[b(_("모임 목록",a.list()))]}))}async function He(e){d("06","예약 확정");let t=await N(e);if(t.status===404)return f(a.list());if(!t.ok)return h("서버에 연결할 수 없어요",{text:"모임 상세",href:a.detail(e)});let o=t.body;g(o.now);let{meetup:r,me:s}=o;if(s.status.state!=="confirmed")return f(O(e,s.status)??a.detail(e));let c=s.orders.find(L=>L.status==="paid"),x=s.payments.find(L=>L.outcome==="confirmed"),F=c?"카드 · 토스페이먼츠 테스트":x?"모의 결제 (시연 모드)":"-";u(y({eyeline:"예약 완료",title:"예약이 확정됐어요",sub:`${r.title} · ${s.name} 1명`,children:[Ce("예약번호",s.reservationNo??"-"),S(i("행사",r.title),i("일시",P(r)),i("장소",r.venue),i("인원","1명"),i(c?"승인 금액":"결제 금액",c?T(c.amount):A(r)),i("결제 방법",F),c?i("주문번호",n("code",{text:c.orderId})):""),I("내 예약에서 같은 예약번호를 확인할 수 있어요. 미리보기를 새로고침하면 처음부터 시작해요."),b(_("모임 목록으로",a.list(),"to-list"),M("내 예약",a.mine(),"to-mine"))]}))}async function Ve(e){d("08","기한 종료");let t="",o=async()=>{let r=await N(e);if(r.status===404)return f(a.list());if(!r.ok)return h("서버에 연결할 수 없어요",{text:"모임 상세",href:a.detail(e)});let s=r.body;g(s.now);let c=O(e,s.me.status);if(c)return f(c);let x=`${s.seats.remaining}|${s.me.expiredHoldUntil}`;x!==t&&(t=x,V({view:s,reason:s.me.expiredHoldUntil?"마감까지 결제를 마치지 못해 임시 확보가 끝났어요.":"확보한 자리가 없거나, 확보 기한이 끝나 다른 분이 자리를 가져갔어요.",charged:"없음"}))};await o(),setInterval(o,3e3)}var ge=!1;async function We(e){d("09","잔여석 없음");let t=async()=>{let o=await N(e);if(o.status===404)return f(a.list());if(!o.ok){ge||h("서버에 연결할 수 없어요");return}let r=o.body;g(r.now);let s=r.me&&O(e,r.me.status);if(s)return f(s);ge||St(r,e),vt(r,e)};await t(),setInterval(t,2e3)}function St(e,t){ge=!0;let o=e.meetup,r=m.get("reason")==="lost";u(y({back:{text:"모임 상세",href:a.detail(t)},eyeline:o.category??"모임",title:"지금 신청 가능한 자리가 없어요",sub:r?"방금 다른 참가자가 마지막 자리를 먼저 확보했어요.":"다른 참가자가 남은 좌석을 확보했거나 예약을 확정했어요.",children:[S(i("행사",o.title),i("일시",P(o)),i("장소",o.venue),i("현재 잔여석",n("strong",{id:"soldout-remaining"}))),b(n("div",{id:"soldout-action"}),M("다른 모임 보기",a.list(),"other-meetups")),I("결제 대기 중인 자리는 마감 시각이 지나면 풀려요. 빈자리가 생기면 이 화면에서 바로 알려 드려요.")]}))}var Ye=null;function vt(e,t){let o=e.seats.remaining;l("soldout-remaining").textContent=`${o}석`,o!==Ye&&(Ye=o,l("soldout-action").replaceChildren(o>0?n("a",{class:"action",id:"soldout-go",href:a.detail(t),text:`빈자리가 생겼어요 · 예약하러 가기 (잔여 ${o}석)`}):n("button",{class:"action locked",type:"button",id:"soldout-go",disabled:!0,text:"예약하기 · 잔여 0석"})))}var be="";async function Ge(){d("10","내 예약"),await Ze(),setInterval(Ze,3e3)}async function Ze(){let e=await oe();if(!e.ok)return be?void 0:h("서버에 연결할 수 없어요");g(e.body.now);let t=e.body.meetups.filter(r=>r.myStatus.state!=="none"),o=JSON.stringify(t.map(r=>[r.id,r.myStatus,r.myReservationNo]));o!==be&&(be=o,u(y({eyeline:`${e.body.me.name}님`,title:"내 예약",sub:t.length?"모임마다 지금 상태와 다음에 할 일을 보여 드려요.":"",children:t.length?[n("div",{class:"tickets"},t.map(Ct))]:[n("p",{class:"note",text:"접수한 예약이 아직 없어요."}),b(_("모임 둘러보기",a.list()))]})))}function Ct(e){let t=e.myStatus,o=`${e.beginsAt?R(e.beginsAt):""} · ${e.venue}`,[r,s,c]=t.state==="held"?["결제 대기",`${$(t.heldUntil)}까지 결제 · ${A(e)}`,["결제 계속하기",a.checkout(e.id)]]:t.state==="paying"?["결제 확인 중","결제사 승인 결과를 확인하고 있어요",["결과 확인",t.orderId?a.order(t.orderId):a.detail(e.id)]]:["예약 확정",`예약번호 ${e.myReservationNo??"-"}`,["예약 보기",a.reservation(e.id)]];return n("div",{class:"ticket-row","data-meetup":e.id},n("div",{},n("p",{class:"tag",text:r}),n("h3",{text:e.title}),n("p",{class:"meta",text:`${o} · ${s}`})),n("a",{class:"ghost",href:c[1],text:c[0]}))}var Tt=[[/^\/$/,()=>Ae(),!0],[/^\/meetups\/(\d+)\/?$/,e=>Re(Number(e[1])),!0],[/^\/meetups\/(\d+)\/sold-out\/?$/,e=>We(Number(e[1])),!0],[/^\/meetups\/(\d+)\/checkout\/?$/,e=>Pe(Number(e[1]))],[/^\/meetups\/(\d+)\/reservation\/?$/,e=>He(Number(e[1]))],[/^\/meetups\/(\d+)\/expired\/?$/,e=>Ve(Number(e[1]))],[/^\/me\/?$/,()=>Ge()],[/^\/orders\/([a-zA-Z0-9_=-]+)\/?$/,e=>Je(e[1])],[/^\/payments\/success\/?$/,()=>Le()],[/^\/payments\/fail\/?$/,()=>Ke()]];async function Nt(){Se(),m.has("user")&&(m.delete("user"),history.replaceState(null,"",location.pathname+(m.size?`?${m}`:"")));let e=await J("/api/auth/session");if(!e.ok||!e.body)return h("로그인 상태를 확인하지 못했어요");ke(e.body);let t=location.pathname;if(/^\/(login|register)\/?$/.test(t))return k?location.replace("/"):fe({register:t.startsWith("/register")});let o=Tt.find(([x])=>x.test(t));if(!o)return location.replace("/");let[r,s,c]=o;if(!k&&!c)return fe({resume:!0});await s(t.match(r))}Nt();})();
+
+}
+window.addEventListener('hashchange',draw);
+draw();
+</script></body></html>

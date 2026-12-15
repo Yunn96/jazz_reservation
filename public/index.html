@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>모이는 저녁 · 모임 예약</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- 화면 구성은 홈페이지 시안(moim-salon.html)을 따른다. 행사 내용과 예약 상태는 모두 서버(PostgreSQL)에서 받아 그린다. -->
+  <header>
+    <nav class="wrap" aria-label="주 메뉴">
+      <a class="brand" id="brand" href="/"><b aria-hidden="true">◒</b>모이는 저녁</a>
+      <div class="navlinks" id="whoami" hidden>
+        <a id="nav-list" href="/">모임 둘러보기</a>
+        <a id="nav-mine" href="/me">내 예약</a>
+        <span id="demo-badge" class="tag" hidden>시연 모드</span>
+        <strong id="who-name" hidden></strong>
+        <a id="login" href="/login">로그인</a>
+        <button class="link" type="button" id="logout" hidden>로그아웃</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 주소를 보고 화면설계서의 화면(01~10) 중 하나를 그린다. 주소와 화면의 짝은 app.js 맨 위에 있다. -->
+  <main class="wrap" id="screen"></main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <span>결제는 토스페이먼츠 <strong>테스트</strong> 결제창으로만 진행되어 실제 돈이 나가지 않습니다.</span>
+      <span>서버 시각 <span id="server-time">--:--:--</span></span>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
