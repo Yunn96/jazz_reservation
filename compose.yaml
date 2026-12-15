@@ -1,0 +1,26 @@
+# 로컬 개발용 PostgreSQL. `npm run db:up`으로 띄운다.
+# - 데이터는 Docker 볼륨(jazz-pg)에 저장되어 컨테이너를 껐다 켜도 남는다.
+# - 127.0.0.1에만 열어 같은 와이파이의 다른 기기에서는 접속할 수 없다.
+# - 아이디·비밀번호는 이 Mac 안에서만 쓰는 개발용 값이다. 배포용 DB는 따로 정한다.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: jazz
+      POSTGRES_PASSWORD: jazz
+      POSTGRES_DB: jazz
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - jazz-pg:/var/lib/postgresql/data
+      # 볼륨이 비어 있을 때(처음 한 번)만 실행된다: 테스트 전용 DB(jazz_test)를 만든다.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jazz -d jazz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  jazz-pg:

@@ -1,0 +1,29 @@
+{
+  "name": "jazz-reservation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --import tsx src/server.ts",
+    "demo": "DEMO_MODE=1 node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --import tsx src/server.ts",
+    "demo:role": "node --env-file-if-exists=.env --import tsx scripts/demo-role.ts",
+    "test:access": "node --import tsx --test --test-reporter=spec test/access.test.ts",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=spec test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "db:up": "docker compose up -d --wait",
+    "db:stop": "docker compose stop",
+    "db:migrate": "node --disable-warning=ExperimentalWarning --import tsx scripts/migrate-sqlite.ts",
+    "db:psql": "docker compose exec postgres psql -U jazz -d jazz"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
