@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "jazz-server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start"],
+      "port": 3000
+    },
+    {
+      "name": "jazz-auth-check",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["PORT=3101", "DATABASE_URL=postgres://jazz:jazz@127.0.0.1:5432/jazz_test", "DB_SCHEMA=e2e_signup", "npm", "start"],
+      "port": 3101
+    }
+  ]
+}
